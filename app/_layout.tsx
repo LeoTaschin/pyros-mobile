@@ -7,8 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import FloatingTabBar from "@/components/FloatingTabBar";
 
 function TabsRoot() {
-  const { tema, modo } = useTheme();
-
+  const { modo } = useTheme();
   return (
     <>
       <StatusBar style={modo === "dark" ? "light" : "dark"} />
@@ -17,6 +16,7 @@ function TabsRoot() {
         screenOptions={{ headerShown: false }}
       >
         <Tabs.Screen name="index" />
+        <Tabs.Screen name="mapa" />
         <Tabs.Screen name="focos" />
         <Tabs.Screen name="configuracoes" />
       </Tabs>

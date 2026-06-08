@@ -1,29 +1,33 @@
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator } from "react-native";
+import {
+  View, Text, ScrollView, StyleSheet, TouchableOpacity,
+  ActivityIndicator, Dimensions,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { BarChart } from "react-native-chart-kit";
-import { Dimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useFocos } from "@/context/FocosContext";
 import { useTheme } from "@/context/ThemeContext";
 
 const { width } = Dimensions.get("window");
+const CIRCLE = width * 0.58;
 
-const NIVEL_ICON: Record<string, { icon: string; label: string }> = {
-  CRITICO: { icon: "flame",            label: "CRÍTICO" },
-  ALERTA:  { icon: "warning",          label: "ALERTA" },
-  SEGURO:  { icon: "shield-checkmark", label: "SEGURO" },
+const NIVEL_META: Record<string, { icon: string; label: string; sublabel: string }> = {
+  CRITICO: { icon: "flame",            label: "CRÍTICO",  sublabel: "Ação imediata necessária" },
+  ALERTA:  { icon: "warning",          label: "ALERTA",   sublabel: "Monitoramento intensivo" },
+  SEGURO:  { icon: "shield-checkmark", label: "SEGURO",   sublabel: "Nenhuma ameaça detectada" },
 };
 
-export default function Dashboard() {
+export default function Home() {
   const { dados, loading, erro, atualizar } = useFocos();
-  const { tema, modo } = useTheme();
+  const { tema } = useTheme();
+  const router = useRouter();
 
   if (loading) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: tema.bgBase }} edges={["top"]}>
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 16 }}>
+        <View style={s.centro}>
           <ActivityIndicator color={tema.pyrosRed} size="large" />
-          <Text style={{ color: tema.textMuted, fontSize: 13 }}>Carregando dados de satélite...</Text>
+          <Text style={[s.muted, { color: tema.textMuted }]}>Consultando satélites...</Text>
         </View>
       </SafeAreaView>
     );
@@ -32,12 +36,11 @@ export default function Dashboard() {
   if (erro || !dados) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: tema.bgBase }} edges={["top"]}>
-        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: 16 }}>
-          <Text style={{ color: tema.nivel.CRITICO.text }}>{erro ?? "Sem dados"}</Text>
-          <TouchableOpacity
-            onPress={atualizar}
-            style={{ borderWidth: 1, borderColor: tema.border, borderRadius: 10, padding: 12, paddingHorizontal: 24 }}
-          >
+        <View style={s.centro}>
+          <Ionicons name="cloud-offline-outline" size={48} color={tema.textMuted} />
+          <Text style={[s.muted, { color: tema.textMuted }]}>Sem conexão com o servidor</Text>
+          <TouchableOpacity onPress={atualizar}
+            style={[s.btnRefresh, { borderColor: tema.border }]}>
             <Text style={{ color: tema.textSecondary, fontWeight: "600" }}>Tentar novamente</Text>
           </TouchableOpacity>
         </View>
@@ -46,118 +49,173 @@ export default function Dashboard() {
   }
 
   const nivelCores = tema.nivel[dados.nivel_geral] ?? tema.nivel.SEGURO;
-  const nivelInfo  = NIVEL_ICON[dados.nivel_geral] ?? NIVEL_ICON.SEGURO;
+  const nivelMeta  = NIVEL_META[dados.nivel_geral] ?? NIVEL_META.SEGURO;
   const monitorando = Math.max(dados.total - dados.criticos - dados.alertas, 0);
-  const temFocos = dados.total > 0;
-
-  const chartData = {
-    labels: ["Crítico", "Alerta", "Monitor."],
-    datasets: [{ data: [dados.criticos, dados.alertas, monitorando] }],
-  };
+  const focosRecentes = dados.focos
+    .slice()
+    .sort((a, b) => b.brightness - a.brightness)
+    .slice(0, 4);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tema.bgBase }} edges={["top"]}>
       <ScrollView
-        style={{ flex: 1, backgroundColor: tema.bgBase }}
+        style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
       >
-        {/* Banner */}
-        <View style={[s.banner, { backgroundColor: nivelCores.bgMuted, borderColor: nivelCores.bg }]}>
-          <View style={s.bannerIconRow}>
-            <Ionicons name={nivelInfo.icon as any} size={20} color={nivelCores.text} />
-            <Text style={[s.bannerLabel, { color: nivelCores.text }]}>Nível de risco geral</Text>
+        {/* Header */}
+        <View style={s.header}>
+          <View>
+            <Text style={[s.appName, { color: tema.textPrimary }]}>Pyros Vision</Text>
+            <Text style={[s.appSub, { color: tema.textMuted }]}>Monitoramento de queimadas</Text>
           </View>
-          <Text style={[s.bannerNivel, { color: nivelCores.text }]}>{nivelInfo.label}</Text>
-          <View style={s.bannerRodape}>
-            <Ionicons name="time-outline" size={13} color={tema.textMuted} />
-            <Text style={[s.bannerSub, { color: tema.textMuted }]}>Atualizado às {dados.ultima_atualizacao}</Text>
-            <TouchableOpacity onPress={atualizar} style={s.btnAtualizar}>
-              <Ionicons name="refresh" size={14} color={tema.textMuted} />
+          <TouchableOpacity onPress={atualizar} style={[s.refreshBtn, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
+            <Ionicons name="refresh" size={18} color={tema.textSecondary} />
+          </TouchableOpacity>
+        </View>
+
+        {/* Indicador circular */}
+        <View style={s.circleWrap}>
+          {/* Anel externo */}
+          <View style={[s.ringOuter, { borderColor: nivelCores.bg + "30" }]}>
+            <View style={[s.ringInner, { borderColor: nivelCores.bg + "70" }]}>
+              <View style={[s.circle, { backgroundColor: nivelCores.bgMuted, borderColor: nivelCores.bg }]}>
+                <Ionicons name={nivelMeta.icon as any} size={40} color={nivelCores.text} />
+                <Text style={[s.circleNivel, { color: nivelCores.text }]}>{nivelMeta.label}</Text>
+                <Text style={[s.circleSub, { color: nivelCores.text + "bb" }]}>{nivelMeta.sublabel}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Métricas em linha */}
+        <View style={[s.metricRow, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
+          <Metrica titulo="Total" valor={dados.total} cor={tema.textSecondary} />
+          <View style={[s.separador, { backgroundColor: tema.border }]} />
+          <Metrica titulo="Críticos" valor={dados.criticos} cor={tema.nivel.CRITICO.bg} />
+          <View style={[s.separador, { backgroundColor: tema.border }]} />
+          <Metrica titulo="Alertas" valor={dados.alertas} cor={tema.nivel.ALERTA.bg} />
+          <View style={[s.separador, { backgroundColor: tema.border }]} />
+          <Metrica titulo="Monitor." valor={monitorando} cor={tema.nivel.MONITORANDO.bg} />
+        </View>
+
+        {/* Focos recentes */}
+        <View style={s.secao}>
+          <View style={s.secaoHeader}>
+            <Text style={[s.secaoTitulo, { color: tema.textPrimary }]}>Focos recentes</Text>
+            <TouchableOpacity onPress={() => router.push("/focos")}>
+              <Text style={[s.verTodos, { color: tema.pyrosRed }]}>Ver todos</Text>
             </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Cards */}
-        <View style={s.grid}>
-          <MetricCard titulo="Total"    valor={dados.total}    cor={tema.textSecondary} bgSurface={tema.bgSurface} border={tema.border} />
-          <MetricCard titulo="Críticos" valor={dados.criticos} cor={tema.nivel.CRITICO.bg} bgSurface={tema.bgSurface} border={tema.border} />
-          <MetricCard titulo="Alertas"  valor={dados.alertas}  cor={tema.nivel.ALERTA.bg} bgSurface={tema.bgSurface} border={tema.border} />
-          <MetricCard titulo="Monitor." valor={monitorando}    cor={tema.nivel.MONITORANDO.bg} bgSurface={tema.bgSurface} border={tema.border} />
-        </View>
-
-        {/* Gráfico / empty */}
-        <View style={s.secao}>
-          <Text style={[s.secaoTitulo, { color: tema.textPrimary }]}>Distribuição por nível</Text>
-
-          {temFocos ? (
-            <View style={[s.chartBox, { backgroundColor: tema.bgElevated, borderColor: tema.border }]}>
-              <BarChart
-                data={chartData}
-                width={width - 96}
-                height={180}
-                yAxisLabel=""
-                yAxisSuffix=""
-                fromZero
-                showValuesOnTopOfBars
-                chartConfig={{
-                  backgroundColor: tema.bgElevated,
-                  backgroundGradientFrom: tema.bgElevated,
-                  backgroundGradientTo: tema.bgElevated,
-                  decimalPlaces: 0,
-                  color: (opacity = 1) => `rgba(239,68,68,${opacity})`,
-                  labelColor: () => tema.textMuted,
-                }}
-                style={{ borderRadius: 8 }}
-              />
-            </View>
-          ) : (
-            <View style={[s.emptyChart, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
-              <Ionicons name="planet-outline" size={40} color={tema.textMuted} />
-              <Text style={[s.emptyTitulo, { color: tema.textPrimary }]}>Nenhum foco detectado</Text>
-              <Text style={[s.emptySubtitulo, { color: tema.textMuted }]}>
-                Satélites em monitoramento. Dados atualizados a cada 60 segundos.
+          {focosRecentes.length === 0 ? (
+            <View style={[s.emptyBox, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
+              <Ionicons name="planet-outline" size={32} color={tema.textMuted} />
+              <Text style={[s.emptyTexto, { color: tema.textMuted }]}>
+                Nenhum foco detectado no momento
               </Text>
             </View>
+          ) : (
+            focosRecentes.map((foco, i) => {
+              const nc = tema.nivel[foco.nivel];
+              return (
+                <View key={i} style={[s.focoItem, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
+                  <View style={[s.focoBadge, { backgroundColor: nc.bgMuted }]}>
+                    <Ionicons name="flame" size={14} color={nc.text} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[s.focoCidade, { color: tema.textPrimary }]}>{foco.cidade}</Text>
+                    <Text style={[s.focoDetalhe, { color: tema.textMuted }]}>
+                      {foco.dist_km.toFixed(0)} km · {foco.satelite}
+                    </Text>
+                  </View>
+                  <View style={[s.focoNivelBadge, { backgroundColor: nc.bgMuted }]}>
+                    <Text style={[s.focoNivelTexto, { color: nc.text }]}>{foco.nivel}</Text>
+                  </View>
+                </View>
+              );
+            })
           )}
+        </View>
+
+        {/* Última atualização */}
+        <View style={s.rodape}>
+          <Ionicons name="time-outline" size={13} color={tema.textMuted} />
+          <Text style={[s.muted, { color: tema.textMuted }]}>
+            Última atualização: {dados.ultima_atualizacao}
+          </Text>
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function MetricCard({ titulo, valor, cor, bgSurface, border }: {
-  titulo: string; valor: number; cor: string; bgSurface: string; border: string;
-}) {
+function Metrica({ titulo, valor, cor }: { titulo: string; valor: number; cor: string }) {
   return (
-    <View style={s.cardWrap}>
-      <View style={[s.card, { backgroundColor: bgSurface, borderColor: border }]}>
-        <Text style={[s.cardValor, { color: cor }]}>{valor}</Text>
-        <Text style={s.cardTitulo}>{titulo}</Text>
-      </View>
+    <View style={s.metrica}>
+      <Text style={[s.metricaValor, { color: cor }]}>{valor}</Text>
+      <Text style={s.metricaTitulo}>{titulo}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  banner:       { margin: 16, borderRadius: 16, padding: 24, borderWidth: 1, gap: 6 },
-  bannerIconRow:{ flexDirection: "row", alignItems: "center", gap: 6 },
-  bannerLabel:  { fontSize: 13, fontWeight: "600" },
-  bannerNivel:  { fontSize: 44, fontWeight: "bold", letterSpacing: 1, marginVertical: 4 },
-  bannerRodape: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 },
-  bannerSub:    { fontSize: 12, flex: 1 },
-  btnAtualizar: { padding: 4 },
+  centro: { flex: 1, justifyContent: "center", alignItems: "center", gap: 16 },
 
-  grid:     { flexDirection: "row", paddingHorizontal: 8 },
-  cardWrap: { width: "25%", padding: 4 },
-  card:     { borderRadius: 12, padding: 12, alignItems: "center", borderWidth: 1 },
-  cardValor:{ fontSize: 24, fontWeight: "bold" },
-  cardTitulo:{ color: "#94A3B8", fontSize: 11, marginTop: 4 },
+  header: {
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4,
+  },
+  appName:   { fontSize: 20, fontWeight: "bold" },
+  appSub:    { fontSize: 12, marginTop: 2 },
+  refreshBtn:{ padding: 10, borderRadius: 12, borderWidth: 1 },
 
-  secao:      { paddingHorizontal: 16, marginTop: 20 },
-  secaoTitulo:{ fontWeight: "bold", fontSize: 15, marginBottom: 12 },
-  chartBox:   { borderRadius: 12, padding: 16, borderWidth: 1, alignItems: "center" },
+  circleWrap: { alignItems: "center", marginVertical: 24 },
+  ringOuter:  {
+    width: CIRCLE + 40, height: CIRCLE + 40,
+    borderRadius: (CIRCLE + 40) / 2,
+    borderWidth: 1, alignItems: "center", justifyContent: "center",
+  },
+  ringInner:  {
+    width: CIRCLE + 16, height: CIRCLE + 16,
+    borderRadius: (CIRCLE + 16) / 2,
+    borderWidth: 1.5, alignItems: "center", justifyContent: "center",
+  },
+  circle: {
+    width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2,
+    borderWidth: 2, alignItems: "center", justifyContent: "center", gap: 6,
+  },
+  circleNivel: { fontSize: 28, fontWeight: "bold", letterSpacing: 1 },
+  circleSub:   { fontSize: 12, textAlign: "center", paddingHorizontal: 20 },
 
-  emptyChart:    { borderRadius: 12, borderWidth: 1, padding: 32, alignItems: "center", gap: 10 },
-  emptyTitulo:   { fontSize: 16, fontWeight: "bold" },
-  emptySubtitulo:{ fontSize: 13, textAlign: "center", lineHeight: 20 },
+  metricRow: {
+    flexDirection: "row", marginHorizontal: 20, borderRadius: 14,
+    borderWidth: 1, paddingVertical: 16,
+  },
+  metrica:       { flex: 1, alignItems: "center" },
+  metricaValor:  { fontSize: 22, fontWeight: "bold" },
+  metricaTitulo: { color: "#94A3B8", fontSize: 11, marginTop: 3 },
+  separador:     { width: 1, marginVertical: 4 },
+
+  secao:       { paddingHorizontal: 20, marginTop: 24 },
+  secaoHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  secaoTitulo: { fontSize: 16, fontWeight: "bold" },
+  verTodos:    { fontSize: 13, fontWeight: "600" },
+
+  emptyBox:  { borderRadius: 12, borderWidth: 1, padding: 28, alignItems: "center", gap: 10 },
+  emptyTexto:{ fontSize: 13, textAlign: "center" },
+
+  focoItem: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 8,
+  },
+  focoBadge:      { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  focoCidade:     { fontSize: 14, fontWeight: "600" },
+  focoDetalhe:    { fontSize: 12, marginTop: 2 },
+  focoNivelBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  focoNivelTexto: { fontSize: 11, fontWeight: "bold" },
+
+  rodape: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 20 },
+  muted:  { fontSize: 12 },
+  btnRefresh: { borderWidth: 1, borderRadius: 10, padding: 12, paddingHorizontal: 24, marginTop: 8 },
 });

@@ -5,9 +5,10 @@ import { useTheme } from "@/context/ThemeContext";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
 const TABS = [
-  { name: "index",         label: "Dashboard", icon: "stats-chart" },
-  { name: "focos",         label: "Focos",     icon: "flame" },
-  { name: "configuracoes", label: "Config",    icon: "settings-outline" },
+  { name: "index",         label: "Início",  icon: "home-outline" },
+  { name: "mapa",          label: "Mapa",    icon: "map-outline" },
+  { name: "focos",         label: "Focos",   icon: "flame" },
+  { name: "configuracoes", label: "Config",  icon: "settings-outline" },
 ] as const;
 
 export default function FloatingTabBar({ state, navigation }: BottomTabBarProps) {
