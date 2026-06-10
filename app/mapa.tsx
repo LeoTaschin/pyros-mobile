@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/context/ThemeContext";
 import { useFocos } from "@/context/FocosContext";
 import MapboxWebView from "@/components/MapboxWebView";
@@ -6,6 +7,7 @@ import MapboxWebView from "@/components/MapboxWebView";
 export default function Mapa() {
   const { tema, modo } = useTheme();
   const { dados } = useFocos();
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={s.container}>
@@ -15,7 +17,7 @@ export default function Mapa() {
       />
 
       {/* Legenda flutuante */}
-      <View style={[s.legenda, { backgroundColor: tema.bgSurface + "ee", borderColor: tema.border }]}>
+      <View style={[s.legenda, { top: insets.top + 12, backgroundColor: tema.bgSurface + "ee", borderColor: tema.border }]}>
         <LegendaItem cor="#DC2626" label="Crítico" />
         <LegendaItem cor="#F59E0B" label="Alerta" />
         <LegendaItem cor="#FACC15" label="Monitor." />
@@ -23,7 +25,7 @@ export default function Mapa() {
 
       {/* Badge total */}
       {dados && dados.total > 0 && (
-        <View style={[s.totalBadge, { backgroundColor: tema.bgSurface + "ee", borderColor: tema.border }]}>
+        <View style={[s.totalBadge, { top: insets.top + 60, backgroundColor: tema.bgSurface + "ee", borderColor: tema.border }]}>
           <Text style={[s.totalTexto, { color: tema.textPrimary }]}>
             {dados.total} foco(s)
           </Text>
@@ -48,7 +50,6 @@ const s = StyleSheet.create({
 
   legenda: {
     position: "absolute",
-    top: 56,
     left: 16,
     flexDirection: "row",
     gap: 12,
@@ -63,7 +64,6 @@ const s = StyleSheet.create({
 
   totalBadge: {
     position: "absolute",
-    top: 108,
     alignSelf: "center",
     paddingHorizontal: 12,
     paddingVertical: 6,

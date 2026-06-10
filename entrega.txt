@@ -1,0 +1,10 @@
+GLOBAL SOLUTION 2026.1 — MOBILE DEVELOPMENT AND IOT
+
+INTEGRANTES:
+- Gabriel Galerani | RM: 557421
+- Gustavo Alves    | RM: 557876
+- Leonardo Taschin | RM: 554583
+
+REPOSITÓRIO GITHUB: https://github.com/seu-usuario/seu-repositorio
+
+VÍDEO DE DEMONSTRAÇÃO: https://youtu.be/seu-video

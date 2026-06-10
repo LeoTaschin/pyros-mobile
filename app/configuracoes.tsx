@@ -110,7 +110,7 @@ export default function Configuracoes() {
           <Campo label="Raio de monitoramento (km)" placeholder="Ex: 50" value={form.raio} erro={erros.raio} onChangeText={(v) => set("raio", v)} keyboardType="numeric" tema={tema} />
 
           <TouchableOpacity
-            style={[s.botaoSalvar, salvo && { backgroundColor: tema.success }]}
+            style={[s.botaoSalvar, { backgroundColor: salvo ? tema.success : tema.pyrosRed }]}
             onPress={salvar}
           >
             <Text style={s.botaoTexto}>{salvo ? "✓ Salvo!" : "Salvar configurações"}</Text>
@@ -175,7 +175,7 @@ const s = StyleSheet.create({
   input:   { borderRadius: 10, borderWidth: 1, padding: 14, fontSize: 15 },
   erro:    { fontSize: 12, marginTop: 4 },
 
-  botaoSalvar:      { backgroundColor: "#EF4444", borderRadius: 10, padding: 16, alignItems: "center", marginTop: 8 },
+  botaoSalvar:      { borderRadius: 10, padding: 16, alignItems: "center", marginTop: 8 },
   botaoTexto:       { color: "#fff", fontWeight: "bold", fontSize: 15 },
   botaoLimpar:      { borderRadius: 10, padding: 14, alignItems: "center", marginTop: 10, borderWidth: 1 },
   botaoLimparTexto: { fontSize: 14 },

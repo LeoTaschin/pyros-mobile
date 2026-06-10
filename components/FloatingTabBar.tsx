@@ -7,7 +7,7 @@ import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 const TABS = [
   { name: "index",         label: "Início",  icon: "home-outline" },
   { name: "mapa",          label: "Mapa",    icon: "map-outline" },
-  { name: "focos",         label: "Focos",   icon: "flame" },
+  { name: "focos",         label: "Focos",   icon: "flame-outline" },
   { name: "configuracoes", label: "Config",  icon: "settings-outline" },
 ] as const;
 

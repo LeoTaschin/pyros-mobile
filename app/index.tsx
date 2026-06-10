@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useFocos } from "@/context/FocosContext";
 import { useTheme } from "@/context/ThemeContext";
+import { BarChart } from "react-native-chart-kit";
 
 const { width } = Dimensions.get("window");
 const CIRCLE = width * 0.58;
@@ -90,13 +91,13 @@ export default function Home() {
 
         {/* Métricas em linha */}
         <View style={[s.metricRow, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
-          <Metrica titulo="Total" valor={dados.total} cor={tema.textSecondary} />
+          <Metrica titulo="Total" valor={dados.total} cor={tema.textSecondary} corTitulo={tema.textMuted} />
           <View style={[s.separador, { backgroundColor: tema.border }]} />
-          <Metrica titulo="Críticos" valor={dados.criticos} cor={tema.nivel.CRITICO.bg} />
+          <Metrica titulo="Críticos" valor={dados.criticos} cor={tema.nivel.CRITICO.bg} corTitulo={tema.textMuted} />
           <View style={[s.separador, { backgroundColor: tema.border }]} />
-          <Metrica titulo="Alertas" valor={dados.alertas} cor={tema.nivel.ALERTA.bg} />
+          <Metrica titulo="Alertas" valor={dados.alertas} cor={tema.nivel.ALERTA.bg} corTitulo={tema.textMuted} />
           <View style={[s.separador, { backgroundColor: tema.border }]} />
-          <Metrica titulo="Monitor." valor={monitorando} cor={tema.nivel.MONITORANDO.bg} />
+          <Metrica titulo="Monitor." valor={monitorando} cor={tema.nivel.MONITORANDO.bg} corTitulo={tema.textMuted} />
         </View>
 
         {/* Focos recentes */}
@@ -138,6 +139,37 @@ export default function Home() {
           )}
         </View>
 
+        {/* Gráfico de distribuição por nível */}
+        <View style={s.secao}>
+          <Text style={[s.secaoTitulo, { color: tema.textPrimary, marginBottom: 12 }]}>
+            Distribuição por nível
+          </Text>
+          <View style={[s.graficoWrap, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
+            <BarChart
+              data={{
+                labels: ["Crítico", "Alerta", "Monitor."],
+                datasets: [{ data: [dados.criticos, dados.alertas, monitorando] }],
+              }}
+              width={width - 56}
+              height={180}
+              yAxisLabel=""
+              yAxisSuffix=""
+              fromZero
+              showValuesOnTopOfBars
+              chartConfig={{
+                backgroundGradientFrom: tema.bgSurface,
+                backgroundGradientTo: tema.bgSurface,
+                decimalPlaces: 0,
+                color: (opacity = 1) => `rgba(220, 60, 40, ${opacity})`,
+                labelColor: () => tema.textMuted,
+                propsForBackgroundLines: { stroke: tema.border },
+                barPercentage: 0.55,
+              }}
+              style={{ borderRadius: 10 }}
+            />
+          </View>
+        </View>
+
         {/* Última atualização */}
         <View style={s.rodape}>
           <Ionicons name="time-outline" size={13} color={tema.textMuted} />
@@ -150,11 +182,11 @@ export default function Home() {
   );
 }
 
-function Metrica({ titulo, valor, cor }: { titulo: string; valor: number; cor: string }) {
+function Metrica({ titulo, valor, cor, corTitulo }: { titulo: string; valor: number; cor: string; corTitulo: string }) {
   return (
     <View style={s.metrica}>
       <Text style={[s.metricaValor, { color: cor }]}>{valor}</Text>
-      <Text style={s.metricaTitulo}>{titulo}</Text>
+      <Text style={[s.metricaTitulo, { color: corTitulo }]}>{titulo}</Text>
     </View>
   );
 }
@@ -194,7 +226,7 @@ const s = StyleSheet.create({
   },
   metrica:       { flex: 1, alignItems: "center" },
   metricaValor:  { fontSize: 22, fontWeight: "bold" },
-  metricaTitulo: { color: "#94A3B8", fontSize: 11, marginTop: 3 },
+  metricaTitulo: { fontSize: 11, marginTop: 3 },
   separador:     { width: 1, marginVertical: 4 },
 
   secao:       { paddingHorizontal: 20, marginTop: 24 },
@@ -214,6 +246,8 @@ const s = StyleSheet.create({
   focoDetalhe:    { fontSize: 12, marginTop: 2 },
   focoNivelBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
   focoNivelTexto: { fontSize: 11, fontWeight: "bold" },
+
+  graficoWrap: { borderRadius: 12, borderWidth: 1, padding: 8, alignItems: "center" },
 
   rodape: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: 20 },
   muted:  { fontSize: 12 },

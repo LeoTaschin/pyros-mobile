@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from "react-native";
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocos } from "@/context/FocosContext";
@@ -14,6 +14,8 @@ const FILTROS: { key: Filtro; label: string }[] = [
   { key: "ALERTA",      label: "Alerta" },
   { key: "MONITORANDO", label: "Monitor." },
 ];
+
+const NIVEL_ORDEM: Record<string, number> = { CRITICO: 0, ALERTA: 1, MONITORANDO: 2 };
 
 export default function Focos() {
   const { dados, loading, erro } = useFocos();
@@ -41,15 +43,31 @@ export default function Focos() {
     );
   }
 
-  const lista: Foco[] =
-    filtro === "TODOS" ? dados.focos : dados.focos.filter((f) => f.nivel === filtro);
+  const lista: Foco[] = (filtro === "TODOS" ? dados.focos : dados.focos.filter((f) => f.nivel === filtro))
+    .slice()
+    .sort((a, b) => (NIVEL_ORDEM[a.nivel] ?? 9) - (NIVEL_ORDEM[b.nivel] ?? 9) || b.brightness - a.brightness);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: tema.bgBase }} edges={["top"]}>
       <View style={{ flex: 1, backgroundColor: tema.bgBase }}>
 
-        {/* Filtros */}
-        <View style={s.filtros}>
+        {/* Header */}
+        <View style={s.header}>
+          <View>
+            <Text style={[s.titulo, { color: tema.textPrimary }]}>Focos de Calor</Text>
+            <Text style={[s.subtitulo, { color: tema.textMuted }]}>Ordenado por severidade</Text>
+          </View>
+          <View style={[s.contadorBadge, { backgroundColor: tema.bgSurface, borderColor: tema.border }]}>
+            <Text style={[s.contadorBadgeTexto, { color: tema.textSecondary }]}>{lista.length}</Text>
+          </View>
+        </View>
+
+        {/* Filtros roláveis */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={s.filtros}
+        >
           {FILTROS.map(({ key, label }) => {
             const ativo = filtro === key;
             const cor = key === "TODOS" ? tema.pyrosRed : tema.nivel[key]?.bg ?? tema.pyrosRed;
@@ -66,9 +84,7 @@ export default function Focos() {
               </TouchableOpacity>
             );
           })}
-        </View>
-
-        <Text style={[s.contador, { color: tema.textMuted }]}>{lista.length} foco(s)</Text>
+        </ScrollView>
 
         {lista.length === 0 ? (
           <View style={s.empty}>
@@ -101,6 +117,11 @@ export default function Focos() {
                     <Text style={[s.dist, { color: tema.textMuted }]}>
                       {item.dist_km.toFixed(0)} km
                     </Text>
+                    <Ionicons
+                      name={expandido === index ? "chevron-up" : "chevron-down"}
+                      size={14}
+                      color={tema.textMuted}
+                    />
                   </View>
 
                   {expandido === index && (
@@ -132,10 +153,15 @@ function Row({ label, valor, tema }: { label: string; valor: string; tema: any }
 }
 
 const s = StyleSheet.create({
-  filtros:  { flexDirection: "row", padding: 12, gap: 8 },
+  header:             { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 8, paddingBottom: 4 },
+  titulo:             { fontSize: 20, fontWeight: "bold" },
+  subtitulo:          { fontSize: 12, marginTop: 2 },
+  contadorBadge:      { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, borderWidth: 1 },
+  contadorBadgeTexto: { fontSize: 14, fontWeight: "700" },
+
+  filtros:  { flexDirection: "row", paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   chip:     { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1 },
   chipTexto:{ fontSize: 13, fontWeight: "600" },
-  contador: { fontSize: 12, paddingHorizontal: 16, marginBottom: 8 },
 
   empty:         { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 40 },
   emptyIcon:     { fontSize: 48, marginBottom: 16 },
